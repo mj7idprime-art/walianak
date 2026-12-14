@@ -1,0 +1,6 @@
+{
+  "name": "WaliAnak — Kontrol Orang Tua Real-Time",
+  "description": "Aplikasi kontrol orang tua real-time lintas perangkat dengan pelacakan GPS Google Maps, geofencing, kamera & audio jarak jauh, batas screen time, filter web, dan penguncian layar.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,367 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Parent user account profile with PII restricted to the owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "ChildDevice": {
+      "title": "ChildDevice",
+      "description": "Managed child device profile, parental rules, and latest telemetry.",
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "deviceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "pairingCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[0-9]{6}$"
+        },
+        "paired": {
+          "type": "boolean"
+        },
+        "isLocked": {
+          "type": "boolean"
+        },
+        "lockMessage": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "dailyLimitMinutes": {
+          "type": "number"
+        },
+        "downtimeEnabled": {
+          "type": "boolean"
+        },
+        "downtimeStart": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "downtimeEnd": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "blockedDomains": {
+          "type": "array"
+        },
+        "blockedCategories": {
+          "type": "array"
+        },
+        "lastLat": {
+          "type": "number"
+        },
+        "lastLng": {
+          "type": "number"
+        },
+        "lastAddress": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "lastBattery": {
+          "type": "number"
+        },
+        "lastCharging": {
+          "type": "boolean"
+        },
+        "screenTimeTodayMinutes": {
+          "type": "number"
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "parentId",
+        "name",
+        "deviceName",
+        "pairingCode",
+        "paired",
+        "isLocked",
+        "lockMessage",
+        "dailyLimitMinutes",
+        "downtimeEnabled",
+        "downtimeStart",
+        "downtimeEnd",
+        "blockedDomains",
+        "blockedCategories",
+        "screenTimeTodayMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GeofenceZone": {
+      "title": "GeofenceZone",
+      "description": "Circular safe zone boundary configured for a child device.",
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "radiusMeters": {
+          "type": "number"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "notifyEnter": {
+          "type": "boolean"
+        },
+        "notifyExit": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "parentId",
+        "name",
+        "lat",
+        "lng",
+        "radiusMeters",
+        "enabled",
+        "notifyEnter",
+        "notifyExit",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LocationPoint": {
+      "title": "LocationPoint",
+      "description": "Recorded GPS location waypoint for a child device.",
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "accuracy": {
+          "type": "number"
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["parentId", "lat", "lng", "accuracy", "address", "recordedAt"]
+    },
+    "AlertEvent": {
+      "title": "AlertEvent",
+      "description": "Safety, geofence, SOS, or content-block alert for a child device.",
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "sos",
+            "geofence_enter",
+            "geofence_exit",
+            "blocked_site",
+            "limit_reached",
+            "paired"
+          ],
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["parentId", "type", "title", "detail", "acknowledged", "createdAt"]
+    },
+    "UsageLog": {
+      "title": "UsageLog",
+      "description": "Screen time usage breakdown by app or web activity.",
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "appName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "domain": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "minutes": {
+          "type": "number"
+        },
+        "blocked": {
+          "type": "boolean"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "parentId",
+        "appName",
+        "domain",
+        "category",
+        "minutes",
+        "blocked",
+        "dateKey",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Parent account profile documents isolated per authenticated owner."
+    },
+    "/children/{childId}": {
+      "schema": { "$ref": "#/entities/ChildDevice" },
+      "description": "Child device profiles and parental control rules owned by parentId."
+    },
+    "/children/{childId}/geofences/{geofenceId}": {
+      "schema": { "$ref": "#/entities/GeofenceZone" },
+      "description": "Safe zone geofences linked to a child device."
+    },
+    "/children/{childId}/locations/{locationId}": {
+      "schema": { "$ref": "#/entities/LocationPoint" },
+      "description": "Historical GPS coordinates reported by the child device."
+    },
+    "/children/{childId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AlertEvent" },
+      "description": "Real-time safety, SOS, and geofence alerts for a child device."
+    },
+    "/children/{childId}/usageLogs/{logId}": {
+      "schema": { "$ref": "#/entities/UsageLog" },
+      "description": "Daily screen time and safe-browser usage logs per app/domain."
+    }
+  }
+}

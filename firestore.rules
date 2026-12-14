@@ -1,0 +1,290 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isChildParent(childId) {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/children/$(childId))
+        && get(/databases/$(database)/documents/children/$(childId)).data.parentId == request.auth.uid;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStringList(arr, maxItems) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 120));
+    }
+
+    function isValidChildDevice(data) {
+      return data.keys().hasAll([
+          'parentId', 'name', 'deviceName', 'pairingCode', 'paired',
+          'isLocked', 'lockMessage', 'dailyLimitMinutes', 'downtimeEnabled',
+          'downtimeStart', 'downtimeEnd', 'blockedDomains', 'blockedCategories',
+          'screenTimeTodayMinutes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'parentId', 'name', 'deviceName', 'pairingCode', 'paired',
+          'isLocked', 'lockMessage', 'dailyLimitMinutes', 'downtimeEnabled',
+          'downtimeStart', 'downtimeEnd', 'blockedDomains', 'blockedCategories',
+          'lastLat', 'lastLng', 'lastAddress', 'lastBattery', 'lastCharging',
+          'screenTimeTodayMinutes', 'lastSeenAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.parentId)
+        && data.parentId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80
+        && data.pairingCode is string && data.pairingCode.size() == 6 && data.pairingCode.matches('^[0-9]{6}$')
+        && data.paired is bool
+        && data.isLocked is bool
+        && data.lockMessage is string && data.lockMessage.size() <= 200
+        && data.dailyLimitMinutes is number && data.dailyLimitMinutes >= 0 && data.dailyLimitMinutes <= 1440
+        && data.downtimeEnabled is bool
+        && data.downtimeStart is string && data.downtimeStart.size() == 5 && data.downtimeStart.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && data.downtimeEnd is string && data.downtimeEnd.size() == 5 && data.downtimeEnd.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && isValidStringList(data.blockedDomains, 50)
+        && isValidStringList(data.blockedCategories, 20)
+        && (!('lastLat' in data) || (data.lastLat is number && data.lastLat >= -90 && data.lastLat <= 90))
+        && (!('lastLng' in data) || (data.lastLng is number && data.lastLng >= -180 && data.lastLng <= 180))
+        && (!('lastAddress' in data) || (data.lastAddress is string && data.lastAddress.size() <= 300))
+        && (!('lastBattery' in data) || (data.lastBattery is number && data.lastBattery >= 0 && data.lastBattery <= 100))
+        && (!('lastCharging' in data) || data.lastCharging is bool)
+        && data.screenTimeTodayMinutes is number && data.screenTimeTodayMinutes >= 0 && data.screenTimeTodayMinutes <= 1440
+        && (!('lastSeenAt' in data) || data.lastSeenAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGeofence(data) {
+      return data.keys().hasAll([
+          'parentId', 'name', 'lat', 'lng', 'radiusMeters',
+          'enabled', 'notifyEnter', 'notifyExit', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'parentId', 'name', 'lat', 'lng', 'radiusMeters',
+          'enabled', 'notifyEnter', 'notifyExit', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.parentId)
+        && data.parentId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.radiusMeters is number && data.radiusMeters >= 50 && data.radiusMeters <= 10000
+        && data.enabled is bool
+        && data.notifyEnter is bool
+        && data.notifyExit is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLocationPoint(data) {
+      return data.keys().hasAll(['parentId', 'lat', 'lng', 'accuracy', 'address', 'recordedAt'])
+        && data.keys().hasOnly(['parentId', 'lat', 'lng', 'accuracy', 'address', 'recordedAt'])
+        && isValidId(data.parentId)
+        && data.parentId == request.auth.uid
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100000
+        && data.address is string && data.address.size() <= 300
+        && data.recordedAt is timestamp;
+    }
+
+    function isValidAlertEvent(data) {
+      return data.keys().hasAll(['parentId', 'type', 'title', 'detail', 'acknowledged', 'createdAt'])
+        && data.keys().hasOnly(['parentId', 'type', 'title', 'detail', 'lat', 'lng', 'acknowledged', 'createdAt'])
+        && isValidId(data.parentId)
+        && data.parentId == request.auth.uid
+        && data.type is string
+        && data.type in ['sos', 'geofence_enter', 'geofence_exit', 'blocked_site', 'limit_reached', 'paired']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.detail is string && data.detail.size() <= 300
+        && (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90))
+        && (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180))
+        && data.acknowledged is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUsageLog(data) {
+      return data.keys().hasAll(['parentId', 'appName', 'domain', 'category', 'minutes', 'blocked', 'dateKey', 'updatedAt'])
+        && data.keys().hasOnly(['parentId', 'appName', 'domain', 'category', 'minutes', 'blocked', 'dateKey', 'updatedAt'])
+        && isValidId(data.parentId)
+        && data.parentId == request.auth.uid
+        && data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 80
+        && data.domain is string && data.domain.size() <= 200
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.minutes is number && data.minutes >= 0 && data.minutes <= 1440
+        && data.blocked is bool
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /children/{childId} {
+      allow get: if isValidId(childId) && isVerifiedUser() && existing().parentId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().parentId == request.auth.uid;
+      allow create: if isValidId(childId)
+        && isVerifiedUser()
+        && isValidChildDevice(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(childId)
+        && isVerifiedUser()
+        && existing().parentId == request.auth.uid
+        && isValidChildDevice(incoming())
+        && incoming().parentId == existing().parentId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Parental Rules & Profile
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'deviceName', 'pairingCode', 'isLocked', 'lockMessage',
+            'dailyLimitMinutes', 'downtimeEnabled', 'downtimeStart', 'downtimeEnd',
+            'blockedDomains', 'blockedCategories', 'updatedAt'
+          ])
+          ||
+          // Action: Sync Child Telemetry & Pairing Status
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'paired', 'deviceName', 'lastLat', 'lastLng', 'lastAddress',
+            'lastBattery', 'lastCharging', 'screenTimeTodayMinutes', 'lastSeenAt', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(childId) && isVerifiedUser() && existing().parentId == request.auth.uid;
+
+      match /geofences/{geofenceId} {
+        allow get: if isValidId(childId) && isValidId(geofenceId) && isChildParent(childId);
+        allow list: if isVerifiedUser() && existing().parentId == request.auth.uid;
+        allow create: if isValidId(childId) && isValidId(geofenceId)
+          && isVerifiedUser()
+          && isValidGeofence(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isChildParent(childId);
+        allow update: if isValidId(childId) && isValidId(geofenceId)
+          && isVerifiedUser()
+          && isValidGeofence(incoming())
+          && incoming().parentId == existing().parentId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isChildParent(childId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'lat', 'lng', 'radiusMeters', 'enabled', 'notifyEnter', 'notifyExit', 'updatedAt'
+          ]);
+        allow delete: if isValidId(childId) && isValidId(geofenceId) && isChildParent(childId);
+      }
+
+      match /locations/{locationId} {
+        allow get: if isValidId(childId) && isValidId(locationId) && isChildParent(childId);
+        allow list: if isVerifiedUser() && existing().parentId == request.auth.uid;
+        allow create: if isValidId(childId) && isValidId(locationId)
+          && isVerifiedUser()
+          && isValidLocationPoint(incoming())
+          && incoming().recordedAt == request.time
+          && isChildParent(childId);
+        allow update: if false;
+        allow delete: if isValidId(childId) && isValidId(locationId) && isChildParent(childId);
+      }
+
+      match /alerts/{alertId} {
+        allow get: if isValidId(childId) && isValidId(alertId) && isChildParent(childId);
+        allow list: if isVerifiedUser() && existing().parentId == request.auth.uid;
+        allow create: if isValidId(childId) && isValidId(alertId)
+          && isVerifiedUser()
+          && isValidAlertEvent(incoming())
+          && incoming().createdAt == request.time
+          && isChildParent(childId);
+        allow update: if isValidId(childId) && isValidId(alertId)
+          && isVerifiedUser()
+          && isValidAlertEvent(incoming())
+          && incoming().parentId == existing().parentId
+          && incoming().type == existing().type
+          && incoming().title == existing().title
+          && incoming().detail == existing().detail
+          && incoming().createdAt == existing().createdAt
+          && isChildParent(childId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged']);
+        allow delete: if isValidId(childId) && isValidId(alertId) && isChildParent(childId);
+      }
+
+      match /usageLogs/{logId} {
+        allow get: if isValidId(childId) && isValidId(logId) && isChildParent(childId);
+        allow list: if isVerifiedUser() && existing().parentId == request.auth.uid;
+        allow create: if isValidId(childId) && isValidId(logId)
+          && isVerifiedUser()
+          && isValidUsageLog(incoming())
+          && incoming().updatedAt == request.time
+          && isChildParent(childId);
+        allow update: if isValidId(childId) && isValidId(logId)
+          && isVerifiedUser()
+          && isValidUsageLog(incoming())
+          && incoming().parentId == existing().parentId
+          && incoming().appName == existing().appName
+          && incoming().domain == existing().domain
+          && incoming().dateKey == existing().dateKey
+          && incoming().updatedAt == request.time
+          && isChildParent(childId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'minutes', 'blocked', 'updatedAt']);
+        allow delete: if isValidId(childId) && isValidId(logId) && isChildParent(childId);
+      }
+    }
+  }
+}
